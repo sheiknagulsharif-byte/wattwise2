@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WattWise - Smart Electricity Management</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root{--bg:#f4f7fb;--card:#fff;--ink:#172033;--muted:#687386;--green:#0b9b72;--blue:#2563eb;--red:#dc2626;--line:#e5eaf1}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:linear-gradient(120deg,#073b35,#087f65);color:white;padding:28px 5%;display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}
+header h1{margin:0 0 7px;font-size:30px}header p{margin:0;color:#d4f5e9}
+main{max-width:1200px;margin:24px auto;padding:0 18px}.section-title{font-size:21px;margin:28px 0 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:15px}
+.card,.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 4px 16px #1720330a}
+.metric small{color:var(--muted);display:block;margin-bottom:9px}.metric strong{font-size:25px}.metric span{display:block;color:var(--muted);font-size:12px;margin-top:7px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+label{display:block;font-size:13px;font-weight:600;margin:12px 0 6px}
+input,select,textarea{width:100%;padding:11px;border:1px solid #cfd7e3;border-radius:8px;font-size:14px;background:white;color:var(--ink)}
+textarea{min-height:110px;resize:vertical;font-family:Consolas,monospace}
+button{border:0;border-radius:8px;padding:11px 15px;background:var(--green);color:white;font-weight:700;cursor:pointer;margin-top:12px}
+button.secondary{background:#e8eef8;color:#24334c}button.danger{background:#dc2626}button.small{padding:7px 10px;margin:2px;font-size:12px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.note{font-size:13px;color:var(--muted);line-height:1.55}.success{color:#087f5b}.warning{color:#b45309}.danger-text{color:#dc2626}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}th{color:var(--muted);background:#f8fafc}
+.table-wrap{overflow-x:auto}.pill{display:inline-block;border-radius:20px;padding:4px 9px;background:#e8f7f1;color:#087f5b;font-size:11px;font-weight:700}
+.alert{padding:12px;border-radius:9px;margin:8px 0;background:#fff7e6;border-left:4px solid #f59e0b;font-size:13px}
+.alert.red{background:#fff0f0;border-color:#dc2626}.alert.green{background:#ecfdf5;border-color:#10b981}
+.chartbox{height:290px;position:relative}.hidden{display:none}
+footer{text-align:center;color:var(--muted);padding:25px;font-size:12px}
+#toast{position:fixed;right:18px;bottom:18px;max-width:360px;background:#172033;color:white;padding:15px 18px;border-radius:12px;box-shadow:0 8px 30px #0003;display:none;z-index:10}
+#toast strong{display:block;margin-bottom:5px}
+hr{border:0;border-top:1px solid var(--line);margin:18px 0}
+@media(max-width:600px){header h1{font-size:24px}.metric strong{font-size:22px}}
+</style>
+</head>
+<body>
+<header>
+ <div><h1>⚡ WattWise</h1><p>Electricity Waste Detective | Smart Home Energy Management</p></div>
+ <div>🌱 Save Energy. Save Money.</div>
+</header>
+<main>
+ <h2 class="section-title">Dashboard Overview</h2>
+ <div class="grid">
+  <div class="card metric"><small>Daily Consumption</small><strong id="daily">0.00 kWh</strong><span>Based on appliance details</span></div>
+  <div class="card metric"><small>Monthly Consumption</small><strong id="monthly">0.00 kWh</strong><span>Estimated for 30 days</span></div>
+  <div class="card metric"><small>Predicted Monthly Bill</small><strong id="bill">₹0.00</strong><span>At your current tariff</span></div>
+  <div class="card metric"><small>Yearly Consumption</small><strong id="yearly">0.00 kWh</strong><span>Estimated for 365 days</span></div>
+ </div>
+ <div class="two" style="margin-top:16px">
+  <section class="panel">
+   <h3>⚙️ Bill & Budget Settings</h3>
+   <label for="tariff">Electricity tariff (₹ per kWh)</label><input id="tariff" type="number" min="0" step="0.01" value="8">
+   <label for="budget">Monthly budget (₹)</label><input id="budget" type="number" min="0" step="1" value="1500">
+   <p class="note">Change tariff or budget to update your estimated bill and budget status.</p>
+  </section>
+  <section class="panel">
+   <h3>🧠 Smart Intelligence Dashboard</h3>
+   <div class="grid">
+    <div><small>Forecasted Monthly Units</small><h2 id="forecastUnits">0.00</h2></div>
+    <div><small>Forecasted Monthly Bill</small><h2 id="forecastBill">₹0.00</h2></div>
+    <div><small>Budget Remaining</small><h2 id="remaining">₹0.00</h2></div>
+    <div><small>Potential Monthly Savings</small><h2 id="potential">₹0.00</h2></div>
+   </div>
+   <p class="note">Forecast is a 30-day estimate from the usage entered, not an AI-trained prediction.</p>
+  </section>
+ </div>
+
+ <h2 class="section-title">➕ Add Household Appliance</h2>
+ <section class="panel">
+  <div class="grid">
+   <div><label for="applianceName">Appliance name</label><input id="applianceName" placeholder="e.g. Fan"></div>
+   <div><label for="watts">Power rating (Watts)</label><input id="watts" type="number" min="0" placeholder="e.g. 75"></div>
+   <div><label for="quantity">Quantity</label><input id="quantity" type="number" min="1" value="1"></div>
+   <div><label for="hours">Usage hours per day</label><input id="hours" type="number" min="0" max="24" step="0.1" placeholder="e.g. 8"></div>
+   <div><label for="limitHours">Daily usage limit (hours)</label><input id="limitHours" type="number" min="0" max="24" step="0.1" placeholder="e.g. 10"></div>
+  </div>
+  <div class="actions"><button onclick="addAppliance()">Add Appliance</button><button class="secondary" onclick="clearForm()">Clear Form</button></div>
+  <p class="note">Daily limit is used for monitoring/demo alerts. Entered usage hours are used for estimated electricity calculations.</p>
+ </section>
+
+ <h2 class="section-title">📊 Appliance Analysis</h2>
+ <section class="panel table-wrap">
+  <table><thead><tr><th>Appliance</th><th>Watts</th><th>Qty</th><th>Hours/day</th><th>Limit/day</th><th>Daily kWh</th><th>Monthly kWh</th><th>Action</th></tr></thead>
+  <tbody id="applianceRows"><tr><td colspan="8" class="note">No appliances added yet.</td></tr></tbody></table>
+ </section>
+
+ <h2 class="section-title">📈 Energy Analytics</h2>
+ <div class="two">
+  <section class="panel"><h3>Consumption by Appliance</h3><div class="chartbox"><canvas id="pieChart"></canvas></div></section>
+  <section class="panel"><h3>Daily / Monthly / Yearly Usage</h3><div class="chartbox"><canvas id="barChart"></canvas></div></section>
+ </div>
+
+ <h2 class="section-title">💡 Savings Simulator</h2>
+ <section class="panel">
+  <label for="reduction">Reduce appliance usage by: <strong id="reductionValue">10%</strong></label>
+  <input id="reduction" type="range" min="0" max="80" step="5" value="10">
+  <div class="grid" style="margin-top:12px">
+   <div><small>Estimated monthly units saved</small><h2 id="savedUnits">0.00 kWh</h2></div>
+   <div><small>Estimated money saved</small><h2 id="savedMoney">₹0.00</h2></div>
+   <div><small>New estimated bill</small><h2 id="newBill">₹0.00</h2></div>
+  </div>
+ </section>
+
+ <h2 class="section-title">🚨 Waste Alerts & Recommendations</h2>
+ <div class="two">
+  <section class="panel"><h3>Usage Alerts</h3><div id="alerts"><p class="note">Add appliances to see alerts.</p></div></section>
+  <section class="panel"><h3>Smart Saving Recommendations</h3><div id="recommendations"><p class="note">Recommendations will appear here.</p></div></section>
+ </div>
+
+ <h2 class="section-title">🔌 Tinkercad Hardware Alert Bridge</h2>
+ <section class="panel">
+  <p><strong>Arduino/Tinkercad → WattWise notification demo</strong></p>
+  <p class="note">Tinkercad Serial Monitor-lo vachina message-ni copy chesi ikkada paste cheyyi. Website aa message-ni process chesi alert popup chupisthundi. Tinkercad simulation nunchi website-ki automatic live connection ledu.</p>
+  <label for="serialMessage">Paste Tinkercad Serial Monitor message</label>
+  <textarea id="serialMessage" placeholder="Example:
+Fan is ON
+WARNING!
+Fan Usage Limit Exceeded!
+Please switch OFF the fan."></textarea>
+  <div class="actions">
+   <button onclick="processHardwareMessage()">Process Hardware Message</button>
+   <button class="secondary" onclick="enableNotifications()">Enable Browser Notifications</button>
+   <button class="secondary" onclick="document.getElementById('serialMessage').value=''">Clear</button>
+  </div>
+  <div id="hardwareStatus" class="note" style="margin-top:12px">Waiting for a Tinkercad Serial Monitor message.</div>
+  <div id="hardwareHistory"></div>
+  <hr>
+  <p class="note"><strong>Important:</strong> Browser notification kosam permission allow cheyyali. Website open undali. Idi Tinkercad message-ni manual-ga paste chese demo; actual phone push notification or automatic hardware connection kaadu. Real automatic monitoring kosam physical ESP32/current sensor setup avasaram.</p>
+ </section>
+
+ <h2 class="section-title">📁 Reports</h2>
+ <section class="panel">
+  <div class="actions"><button onclick="downloadReport()">Download CSV Report</button><button class="danger" onclick="clearAll()">Clear All Appliance Data</button></div>
+  <p class="note">CSV report contains the appliance details and estimated energy consumption.</p>
+ </section>
+</main>
+<footer>WattWise | Smart Electricity Management Demo<br>Actual bills may include slab rates, fixed charges and taxes. This tool provides estimates.</footer>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+let appliances = JSON.parse(localStorage.getItem('wattwiseAppliances') || '[]');
+let pieChart = null, barChart = null;
+const $ = id => document.getElementById(id);
+const money = n => '₹' + Number(n || 0).toFixed(2);
+const num = (id, fallback=0) => Math.max(0, Number($(id).value) || fallback);
+function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function saveData(){localStorage.setItem('wattwiseAppliances',JSON.stringify(appliances));}
+function dailyOf(a){return (a.watts*a.quantity*a.hours)/1000;}
+function clearForm(){['applianceName','watts','hours','limitHours'].forEach(id=>$(id).value='');$('quantity').value=1;}
+function addAppliance(){
+ const name=$('applianceName').value.trim(), watts=num('watts'), qty=Math.max(1,Math.floor(num('quantity',1))), hours=num('hours'), limit=$('limitHours').value===''?null:num('limitHours');
+ if(!name||watts<=0||hours>24||hours<0||(limit!==null&&limit>24)){alert('Please enter valid appliance details. Hours and limit must be between 0 and 24.');return;}
+ const existing=appliances.find(a=>a.name.toLowerCase()===name.toLowerCase());
+ if(existing){existing.watts=watts;existing.quantity=qty;existing.hours=hours;existing.limit=limit;}
+ else appliances.push({name,watts,quantity:qty,hours,limit});
+ saveData();clearForm();updateDashboard();
+}
+function removeAppliance(i){appliances.splice(i,1);saveData();updateDashboard();}
+function updateDashboard(){
+ const daily=appliances.reduce((s,a)=>s+dailyOf(a),0), monthly=daily*30, yearly=daily*365, tariff=num('tariff',8), budget=num('budget',1500), bill=monthly*tariff;
+ $('daily').textContent=daily.toFixed(2)+' kWh';$('monthly').textContent=monthly.toFixed(2)+' kWh';$('yearly').textContent=yearly.toFixed(2)+' kWh';$('bill').textContent=money(bill);
+ $('forecastUnits').textContent=monthly.toFixed(2)+' kWh';$('forecastBill').textContent=money(bill);$('remaining').textContent=money(budget-bill);
+ $('remaining').className=budget-bill<0?'danger-text':'success';
+ const reduction=num('reduction')/100, saved=monthly*reduction;
+ $('reductionValue').textContent=(reduction*100).toFixed(0)+'%';$('savedUnits').textContent=saved.toFixed(2)+' kWh';$('savedMoney').textContent=money(saved*tariff);$('newBill').textContent=money(bill-saved*tariff);$('potential').textContent=money(saved*tariff);
+ renderTable();renderAlerts();renderRecommendations();renderCharts(daily,monthly,yearly);
+}
+function renderTable(){
+ $('applianceRows').innerHTML=appliances.length?appliances.map((a,i)=>`<tr><td>${escapeHTML(a.name)}</td><td>${a.watts}</td><td>${a.quantity}</td><td>${a.hours}</td><td>${a.limit===null?'Not set':a.limit}</td><td>${dailyOf(a).toFixed(2)}</td><td>${(dailyOf(a)*30).toFixed(2)}</td><td><button class="danger small" onclick="removeAppliance(${i})">Remove</button></td></tr>`).join(''):'<tr><td colspan="8" class="note">No appliances added yet.</td></tr>';
+}
+function renderAlerts(){
+ let out=[];
+ appliances.forEach(a=>{
+  const d=dailyOf(a);
+  if(d>=2)out.push(`<div class="alert red"><strong>${escapeHTML(a.name)} – High Consumption</strong><br>Daily usage is ${d.toFixed(2)} kWh. Consider reducing usage.</div>`);
+  if(a.hours>=8)out.push(`<div class="alert"><strong>${escapeHTML(a.name)} – Long Usage</strong><br>Used ${a.hours} hours/day. Review whether this is necessary.</div>`);
+  if(a.limit!==null&&a.hours>a.limit)out.push(`<div class="alert red"><strong>${escapeHTML(a.name)} – Entered usage exceeds limit</strong><br>Entered hours: ${a.hours}; limit: ${a.limit} hours.</div>`);
+ });
+ const bill=appliances.reduce((s,a)=>s+dailyOf(a),0)*30*num('tariff',8);
+ if(bill>num('budget',1500))out.push('<div class="alert red"><strong>Monthly budget exceeded</strong><br>Your estimated bill is higher than your set budget.</div>');
+ $('alerts').innerHTML=out.length?out.join(''):'<div class="alert green">No major usage alerts. Keep saving energy!</div>';
+}
+function renderRecommendations(){
+ let out=[];
+ appliances.forEach(a=>{
+  if(a.hours>=8)out.push(`<div class="alert green">Try reducing <strong>${escapeHTML(a.name)}</strong> usage by 1 hour/day to save energy.</div>`);
+  if(a.watts>=1000)out.push(`<div class="alert green">Use <strong>${escapeHTML(a.name)}</strong> efficiently because it has a high power rating (${a.watts} W).</div>`);
+ });
+ if(!out.length)out.push('<p class="note">Add appliance details to receive saving recommendations.</p>');
+ $('recommendations').innerHTML=out.join('');
+}
+function renderCharts(daily,monthly,yearly){
+ if(typeof Chart==='undefined')return;
+ if(pieChart)pieChart.destroy();if(barChart)barChart.destroy();
+ pieChart=new Chart($('pieChart'),{type:'doughnut',data:{labels:appliances.map(a=>a.name),datasets:[{data:appliances.map(a=>dailyOf(a))}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}}}});
+ barChart=new Chart($('barChart'),{type:'bar',data:{labels:['Daily','Monthly','Yearly'],datasets:[{label:'Energy (kWh)',data:[daily,monthly,yearly]}]},options:{responsive:true,maintainAspectRatio:false,scales:{y:{beginAtZero:true}}}});
+}
+function showToast(title,message){
+ $('toast').innerHTML='<strong>'+escapeHTML(title)+'</strong>'+escapeHTML(message);$('toast').style.display='block';
+ setTimeout(()=>$('toast').style.display='none',8000);
+}
+async function enableNotifications(){
+ if(!('Notification' in window)){alert('This browser does not support desktop notifications.');return;}
+ const permission=await Notification.requestPermission();
+ if(permission==='granted'){showToast('Notifications enabled','WattWise can now show browser notifications while this page is open.');}
+ else alert('Notification permission was not granted. You can still see alerts inside the WattWise page.');
+}
+function sendHardwareNotification(title,message){
+ showToast(title,message);
+ if('Notification' in window && Notification.permission==='granted'){
+  try{new Notification(title,{body:message});}catch(e){}
+ }
+}
+function processHardwareMessage(){
+ const raw=$('serialMessage').value.trim();
+ if(!raw){$('hardwareStatus').textContent='Please paste the Serial Monitor message first.';return;}
+ const lines=raw.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+ const exceeded=/(usage limit exceeded|limit exceeded|warning!)/i.test(raw);
+ const fanOn=/fan is on/i.test(raw), fanOff=/fan is off/i.test(raw);
+ if(exceeded){
+  const appliance=(raw.match(/(Fan|AC|TV|[A-Za-z]+)\s+Usage\s+Limit\s+Exceeded/i)||[])[1]||'Appliance';
+  const pleaseLine=lines.find(x=>/switch off|turn off|please/i.test(x))||'Please switch OFF the appliance.';
+  const title=appliance+' Usage Limit Exceeded!';
+  const message=pleaseLine.replace(/[.!]+$/,'')+'. Check the appliance and switch it off if not needed.';
+  $('hardwareStatus').innerHTML='<span class="danger-text"><strong>Hardware alert received:</strong> '+escapeHTML(title)+'</span>';
+  $('hardwareHistory').insertAdjacentHTML('afterbegin',`<div class="alert red"><strong>${escapeHTML(title)}</strong><br>${escapeHTML(message)}<br><small>${new Date().toLocaleString()}</small></div>`);
+  sendHardwareNotification(title,message);
+ }else if(fanOn||fanOff){
+  const msg=fanOn?'Arduino reports: Fan is ON.':'Arduino reports: Fan is OFF.';
+  $('hardwareStatus').textContent=msg;
+  $('hardwareHistory').insertAdjacentHTML('afterbegin',`<div class="alert green">${escapeHTML(msg)} <small>${new Date().toLocaleString()}</small></div>`);
+  showToast('Tinkercad status',msg);
+ }else{
+  $('hardwareStatus').textContent='Message received, but no recognised usage-limit alert was found. Check that the Serial Monitor text includes “Usage Limit Exceeded”.';
+ }
+}
+function downloadReport(){
+ if(!appliances.length){alert('Add at least one appliance before downloading the report.');return;}
+ const rows=[['Appliance','Watts','Quantity','Hours per day','Daily limit hours','Daily kWh','Monthly kWh'],...appliances.map(a=>[a.name,a.watts,a.quantity,a.hours,a.limit??'',dailyOf(a).toFixed(2),(dailyOf(a)*30).toFixed(2)])];
+ const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');
+ const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),link=document.createElement('a');
+ link.href=url;link.download='WattWise_Report.csv';link.click();URL.revokeObjectURL(url);
+}
+function clearAll(){if(confirm('Are you sure you want to remove all appliance data?')){appliances=[];saveData();updateDashboard();}}
+['tariff','budget','reduction'].forEach(id=>$(id).addEventListener('input',updateDashboard));
+updateDashboard();
+</script>
+</body>
+</html>
